@@ -1,6 +1,7 @@
 import { DEFAULT_METER_SETTINGS, METER_SETTING_SPECS, type MeterSettings } from '../meterSettings';
 import { noteName, noteOctave } from '../notes';
 import { TEST_TONE_NOTES } from '../testTone';
+import { BAR_LAYOUTS, type BarLayout } from '../prefs';
 
 interface ToneControls {
   note: number | null;
@@ -14,10 +15,12 @@ interface ToneControls {
 interface Props {
   settings: MeterSettings;
   onChange: (settings: MeterSettings) => void;
+  layout: BarLayout;
+  onLayoutChange: (layout: BarLayout) => void;
   tone: ToneControls;
 }
 
-export function DebugPanel({ settings, onChange, tone }: Props) {
+export function DebugPanel({ settings, onChange, layout, onLayoutChange, tone }: Props) {
   // Hysteresis widens the lit bar, so in tune holds out to centsPerBar/2 + hysteresis once centered.
   // The outermost bar lights for anything beyond its inner edge (readings are clamped to ±50¢)
   const edgeStart = (settings.barsPerSide - 0.5) * settings.centsPerBar;
@@ -26,6 +29,21 @@ export function DebugPanel({ settings, onChange, tone }: Props) {
       <summary>Debug</summary>
       <div className="debug-body">
         <TestToneControls tone={tone} />
+        <div className="debug-row">
+          <span>Bar layout</span>
+          <div className="choice-buttons">
+            {BAR_LAYOUTS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={layout === option}
+                onClick={() => onLayoutChange(option)}
+              >
+                {option === 'vertical' ? 'Vertical' : 'Horizontal'}
+              </button>
+            ))}
+          </div>
+        </div>
         {METER_SETTING_SPECS.map((spec) => (
           <label key={spec.key} className="debug-row">
             <span>{spec.label}</span>

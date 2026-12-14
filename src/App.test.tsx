@@ -46,6 +46,13 @@ const meter = (container: HTMLElement) =>
     .map((b) => (b.classList.contains('lit') ? 'L' : b.classList.contains('trail') ? 't' : '.'))
     .join('');
 
+/** Pitch line position as a bar index from center, or null when hidden. */
+const pitchLine = (container: HTMLElement) => {
+  const line = container.querySelector<HTMLElement>('.pitch-line');
+  const barsPerSide = (container.querySelectorAll('.bar').length - 1) / 2;
+  return line ? Number(line.style.getPropertyValue('--slot')) - barsPerSide : null;
+};
+
 const noteBadge = (container: HTMLElement) => container.querySelector('.note-display')!;
 
 describe('tuner app', () => {
@@ -55,6 +62,15 @@ describe('tuner app', () => {
     expect(noteBadge(container).textContent).toBe('A4');
     expect(screen.getByText('+23')).toBeTruthy();
     expect(meter(container)).toBe('......tL...');
+  });
+
+  it('puts the pitch line under the lit bar, between bar centers by the cents', async () => {
+    const { container, source } = await startTunerWith(20);
+    expect(pitchLine(container)).toBeCloseTo(2, 1); // 20¢ is the center of bar 2
+
+    source.frequency = centsFromA4(-35);
+    await settle();
+    expect(pitchLine(container)).toBeCloseTo(-3.5, 1);
   });
 
   it('shows the written note for a transposing instrument and remembers the choice', async () => {
@@ -89,6 +105,7 @@ describe('tuner app', () => {
     expect(source.stopped).toBe(true);
     expect(noteBadge(container).textContent).toBe('–');
     expect(meter(container)).toBe('...........');
+    expect(pitchLine(container)).toBeNull();
     expect(screen.getByRole('button', { name: 'Start tuner' })).toBeTruthy();
   });
 
@@ -117,5 +134,20 @@ describe('tuner app', () => {
     await settle(100);
     expect(noteBadge(container).textContent).toBe('–');
     expect(openMic).not.toHaveBeenCalled();
+  });
+
+  it('switches to horizontal bars with the same lit bar, and remembers the choice', async () => {
+    const { container, unmount } = await startTunerWith(23);
+    fireEvent.click(screen.getByRole('button', { name: 'Horizontal' }));
+    await settle(100);
+
+    expect(container.querySelector('.bar-meter.horizontal')).toBeTruthy();
+    expect(meter(container)).toBe('......tL...');
+
+    unmount();
+    const again = render(
+      <App session={createTunerSession(async () => sineSource(440))} testTone={createTestTone()} />,
+    );
+    expect(again.container.querySelector('.bar-meter.horizontal')).toBeTruthy();
   });
 });
