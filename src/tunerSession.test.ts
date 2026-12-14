@@ -1,29 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTunerSession, type SampleSource } from './tunerSession';
-
-const SAMPLE_RATE = 48000;
-const BUFFER_SIZE = 4096;
-
-/** Test adapter: a phase-continuous sine wave whose frequency can change mid-session. */
-function sineSource(frequency: number | null) {
-  let phase = 0;
-  const source: SampleSource & { frequency: number | null; stopped: boolean } = {
-    sampleRate: SAMPLE_RATE,
-    bufferSize: BUFFER_SIZE,
-    frequency,
-    stopped: false,
-    read(buffer) {
-      for (let i = 0; i < buffer.length; i++) {
-        buffer[i] = source.frequency === null ? 0 : 0.5 * Math.sin(phase);
-        if (source.frequency !== null) phase += (2 * Math.PI * source.frequency) / SAMPLE_RATE;
-      }
-    },
-    stop() {
-      source.stopped = true;
-    },
-  };
-  return source;
-}
+import { SAMPLE_RATE, sineSource } from './test/sineSource';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());

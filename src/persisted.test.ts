@@ -47,7 +47,11 @@ describe('persisted preference', () => {
     };
     vi.stubGlobal('localStorage', broken);
 
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
     expect(() => countPref().save(3)).not.toThrow();
     expect(countPref().load()).toBe(0);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('count'), expect.any(Error));
+    warn.mockRestore();
   });
 });
