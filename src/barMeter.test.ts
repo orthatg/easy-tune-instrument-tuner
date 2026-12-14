@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INITIAL_METER_STATE, barTones, isInTune, stepMeter, type MeterState } from './barMeter';
+import { INITIAL_METER_STATE, barTones, isInTune, pitchSlot, stepMeter, type MeterState } from './barMeter';
 import { DEFAULT_METER_SETTINGS, type MeterSettings } from './meterSettings';
 
 const FRAME_MS = 16;
@@ -74,5 +74,24 @@ describe('bar meter', () => {
     expect(isInTune(settle(INITIAL_METER_STATE, 5.5, 1000, narrow))).toBe(false);
     expect(isInTune(settle(INITIAL_METER_STATE, 2, 1000, narrow))).toBe(true);
     expect(isInTune(INITIAL_METER_STATE)).toBe(false);
+  });
+});
+
+describe('pitch line', () => {
+  it('sits under the center of a bar when the pitch is at the center of its range', () => {
+    expect(pitchSlot(0, DEFAULT_METER_SETTINGS)).toBe(0);
+    expect(pitchSlot(20, DEFAULT_METER_SETTINGS)).toBe(2);
+    expect(pitchSlot(-30, DEFAULT_METER_SETTINGS)).toBe(-3);
+  });
+
+  it('moves continuously between bar centers', () => {
+    expect(pitchSlot(15, DEFAULT_METER_SETTINGS)).toBe(1.5); // the edge between bars 1 and 2
+    expect(pitchSlot(-3, DEFAULT_METER_SETTINGS)).toBeCloseTo(-0.3);
+  });
+
+  it('pins an off-scale reading to the outer edge of the end bar', () => {
+    const settings = { ...DEFAULT_METER_SETTINGS, barsPerSide: 2 };
+    expect(pitchSlot(48, settings)).toBe(2.5);
+    expect(pitchSlot(-48, settings)).toBe(-2.5);
   });
 });

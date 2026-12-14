@@ -94,17 +94,27 @@ body {
   color: var(--muted);
 }
 
+.bar-stack {
+  /* Bars fill this width exactly, so the pitch track below shares their geometry */
+  --gap: 10px;
+  --bar-max: 26px;
+  width: 100%;
+  max-width: calc(var(--bars) * var(--bar-max) + (var(--bars) - 1) * var(--gap));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .bars {
   width: 100%;
   height: 140px;
   display: flex;
   align-items: flex-end;
-  justify-content: center;
-  gap: 10px;
+  gap: var(--gap);
 }
 .bar {
   flex: 1;
-  max-width: 26px;
+  max-width: var(--bar-max);
+  height: var(--length);
   border-radius: 6px;
   background: #262d36;
   transition:
@@ -126,7 +136,56 @@ body {
   box-shadow: 0 0 16px rgba(61, 220, 132, 0.5);
 }
 
-.meter .scale {
+.pitch-track {
+  position: relative;
+  height: 22px;
+  border-radius: 6px;
+  background: #151a20;
+  box-shadow: inset 0 0 0 1px #232a33;
+}
+/* --slot is a continuous bar index from the leftmost bar; this puts slot i under bar i's center */
+.pitch-tick,
+.pitch-line {
+  position: absolute;
+  left: calc(
+    (100% + var(--gap)) * var(--slot) / var(--bars) + (100% - (var(--bars) - 1) * var(--gap)) /
+      (2 * var(--bars))
+  );
+  translate: -50% 0;
+}
+.pitch-tick {
+  bottom: 0;
+  width: 1px;
+  height: 5px;
+  background: #2f3742;
+}
+.pitch-line {
+  top: 3px;
+  bottom: 3px;
+  width: 3px;
+  border-radius: 2px;
+  background: #ff4d4d;
+  box-shadow:
+    0 0 4px 1px rgba(255, 77, 77, 0.9),
+    0 0 12px 3px rgba(255, 50, 50, 0.45);
+}
+/* Wide, soft bleed on either side of the line */
+.pitch-line::before {
+  content: '';
+  position: absolute;
+  inset: -3px -24px;
+  background: radial-gradient(ellipse at center, rgba(255, 60, 60, 0.5), transparent 70%);
+  pointer-events: none;
+}
+
+.bar-meter {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.bar-meter .scale {
   width: 100%;
   display: flex;
   justify-content: space-between;
@@ -134,6 +193,66 @@ body {
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+/* Horizontal: bars lie flat, stacked flat (bottom) to sharp (top), centered so the
+   longest center bar tapers toward both ends; the pitch track runs up the right side */
+.bar-meter.horizontal {
+  flex-direction: row;
+  justify-content: center;
+  align-items: stretch;
+}
+.horizontal .bar-stack {
+  --gap: 6px;
+  --bar-max: 16px;
+  width: 100%;
+  max-width: 300px;
+  flex-direction: row;
+}
+.horizontal .bars {
+  flex: 1;
+  height: calc(var(--bars) * var(--bar-max) + (var(--bars) - 1) * var(--gap));
+  flex-direction: column-reverse;
+  align-items: center;
+}
+.horizontal .bar {
+  flex: none;
+  max-width: none;
+  height: var(--bar-max);
+  width: var(--length);
+}
+.horizontal .pitch-track {
+  width: 22px;
+  height: auto;
+}
+.horizontal .pitch-tick,
+.horizontal .pitch-line {
+  /* Same slot formula as the vertical layout, measured up from the bottom */
+  left: auto;
+  bottom: calc(
+    (100% + var(--gap)) * var(--slot) / var(--bars) + (100% - (var(--bars) - 1) * var(--gap)) /
+      (2 * var(--bars))
+  );
+  translate: 0 50%;
+}
+.horizontal .pitch-tick {
+  left: 0;
+  width: 5px;
+  height: 1px;
+}
+.horizontal .pitch-line {
+  top: auto;
+  left: 3px;
+  right: 3px;
+  width: auto;
+  height: 3px;
+}
+.horizontal .pitch-line::before {
+  inset: -24px -3px;
+}
+.horizontal .scale {
+  width: auto;
+  flex-direction: column-reverse;
 }
 
 .concert {
@@ -242,7 +361,8 @@ button {
   flex-wrap: wrap;
   gap: 6px;
 }
-.tone-notes button {
+.tone-notes button,
+.choice-buttons button {
   padding: 6px 10px;
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
@@ -250,7 +370,8 @@ button {
   color: var(--fg);
   border: 1px solid #2c333d;
 }
-.tone-notes button[aria-pressed='true'] {
+.tone-notes button[aria-pressed='true'],
+.choice-buttons button[aria-pressed='true'] {
   background: var(--accent);
   color: #1a1300;
   border-color: var(--accent);

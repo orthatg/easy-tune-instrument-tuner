@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { analyzeFrequency } from './notes';
 import { isInTune } from './barMeter';
-import { meterSettingsPref, transpositionPref } from './prefs';
+import { barLayoutPref, meterSettingsPref, transpositionPref } from './prefs';
 import type { TunerSession } from './tunerSession';
 import type { TestTone } from './testTone';
 import { useTuner } from './hooks/useTuner';
@@ -26,12 +26,13 @@ export function App({ session, testTone }: Props) {
   const tuner = useTuner(tone.note === null ? session : testTone.session);
   const [transposition, setTransposition] = usePersistentState(transpositionPref);
   const [meterSettings, setMeterSettings] = usePersistentState(meterSettingsPref);
+  const [barLayout, setBarLayout] = usePersistentState(barLayoutPref);
 
   const reading = useMemo(
     () => (tuner.frequency === null ? null : analyzeFrequency(tuner.frequency, transposition)),
     [tuner.frequency, transposition],
   );
-  const activeBar = useBarMeter(reading?.cents ?? null, meterSettings);
+  const { activeBar, displayedCents } = useBarMeter(reading?.cents ?? null, meterSettings);
   const running = tuner.status === 'listening' || tuner.status === 'starting';
 
   function toggleRunning() {
@@ -46,11 +47,12 @@ export function App({ session, testTone }: Props) {
 
       <div className="meter">
         <NoteBadge reading={reading} inTune={isInTune({ activeBar })} />
-        <BarMeter barsPerSide={meterSettings.barsPerSide} activeBar={activeBar} />
-        <div className="scale">
-          <span>♭ flat</span>
-          <span>sharp ♯</span>
-        </div>
+        <BarMeter
+          settings={meterSettings}
+          activeBar={activeBar}
+          displayedCents={displayedCents}
+          layout={barLayout}
+        />
       </div>
       <ConcertPitch reading={reading} transposition={transposition} />
 
@@ -63,7 +65,13 @@ export function App({ session, testTone }: Props) {
         {tuner.status === 'error' && `Microphone unavailable: ${tuner.error}`}
       </p>
 
-      <DebugPanel settings={meterSettings} onChange={setMeterSettings} tone={tone} />
+      <DebugPanel
+        settings={meterSettings}
+        onChange={setMeterSettings}
+        layout={barLayout}
+        onLayoutChange={setBarLayout}
+        tone={tone}
+      />
     </main>
   );
 }

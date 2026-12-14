@@ -71,3 +71,16 @@ export function barHeights(barsPerSide: number): number[] {
   }
   return heights;
 }
+
+/**
+ * Continuous bar position of a cents reading for the pitch line: 0 is the center
+ * of the center bar, ±1 the centers of its neighbours, and so on. Clamped to the
+ * outer edges of the end bars so an off-scale reading pins to the edge.
+ */
+export function pitchSlot(
+  cents: number,
+  settings: Pick<MeterSettings, 'barsPerSide' | 'centsPerBar'>,
+): number {
+  const edge = settings.barsPerSide + 0.5;
+  return Math.max(-edge, Math.min(edge, cents / settings.centsPerBar));
+}
