@@ -18,16 +18,18 @@ export function persisted<T>(
       let stored: string | null = null;
       try {
         stored = localStorage.getItem(key);
-      } catch {
+      } catch (err) {
         // Storage blocked (private mode, sandboxed iframe): use defaults
+        console.warn(`Couldn't read preference "${key}"; using defaults.`, err);
       }
       return parse(decode(stored));
     },
     save(value) {
       try {
         localStorage.setItem(key, JSON.stringify(encode(value)));
-      } catch {
+      } catch (err) {
         // Storage full or blocked: the preference just won't survive a reload
+        console.warn(`Couldn't save preference "${key}"; it won't survive a reload.`, err);
       }
     },
   };
