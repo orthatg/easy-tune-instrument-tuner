@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { testToneFrequency, type TestTone } from '../testTone';
 import type { TunerSession } from '../tunerSession';
 
-const DEFAULT_JITTER_CENTS = 4; // roughly a steady player holding a note
+const DEFAULT_JITTER_CENTS = 5; // roughly a steady player holding a note
 
 /**
  * Debug test tone state. Picking a note stops the mic session and plays the note,
