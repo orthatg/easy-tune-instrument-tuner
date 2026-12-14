@@ -96,6 +96,8 @@ describe('tuner app', () => {
     const openMic = vi.fn(() => Promise.reject(new Error('mic should not be opened')));
     const { container } = render(<App session={createTunerSession(openMic)} testTone={createTestTone()} />);
 
+    // A pure tone keeps the bar assertions exact; jitter itself is covered in testTone.test.ts
+    fireEvent.change(screen.getByRole('slider', { name: 'Jitter' }), { target: { value: '0' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'A4' }));
     });

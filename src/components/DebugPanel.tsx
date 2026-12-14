@@ -5,8 +5,10 @@ import { TEST_TONE_NOTES } from '../testTone';
 interface ToneControls {
   note: number | null;
   offset: number;
+  jitter: number;
   setNote: (note: number | null) => void;
   setOffset: (cents: number) => void;
+  setJitter: (cents: number) => void;
 }
 
 interface Props {
@@ -90,6 +92,19 @@ function TestToneControls({ tone }: { tone: ToneControls }) {
           {sign}
           {tone.offset}¢
         </output>
+      </div>
+      <div className="debug-row">
+        <span>Jitter</span>
+        <input
+          type="range"
+          aria-label="Jitter"
+          min={0}
+          max={20}
+          step={1}
+          value={tone.jitter}
+          onChange={(e) => tone.setJitter(Number(e.target.value))}
+        />
+        <output>±{tone.jitter}¢</output>
       </div>
     </div>
   );
