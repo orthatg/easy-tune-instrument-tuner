@@ -62,6 +62,11 @@ describe('bar meter', () => {
     expect(barTones(2, null)).toEqual(['off', 'off', 'off', 'off', 'off']);
   });
 
+  it('draws a bar beyond the current count on the edge, so a shrink never flashes a wrong meter', () => {
+    expect(barTones(3, 5)).toEqual(['off', 'off', 'off', 'off', 'trail', 'trail', 'lit']);
+    expect(barTones(3, -5)).toEqual(['lit', 'trail', 'trail', 'off', 'off', 'off', 'off']);
+  });
+
   it('is in tune exactly when the center bar is lit, following the bar width', () => {
     const narrow = { ...DEFAULT_METER_SETTINGS, centsPerBar: 6 };
     // Bar 0 at 6¢/bar spans ±3¢, widened to ±5¢ by hysteresis while it's lit

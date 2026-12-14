@@ -6,6 +6,7 @@ interface Props {
 }
 
 export function DebugPanel({ settings, onChange }: Props) {
+  // Hysteresis widens the lit bar, so in tune holds out to centsPerBar/2 + hysteresis once centered.
   // The outermost bar lights for anything beyond its inner edge (readings are clamped to ±50¢)
   const edgeStart = (settings.barsPerSide - 0.5) * settings.centsPerBar;
   return (
@@ -31,7 +32,8 @@ export function DebugPanel({ settings, onChange }: Props) {
         ))}
         <div className="debug-footer">
           <span>
-            Center ±{settings.centsPerBar / 2}¢ · edge bar ≥ ±{edgeStart}¢{edgeStart > 50 && ' (unreachable)'}
+            Center ±{settings.centsPerBar / 2}¢ (±{settings.centsPerBar / 2 + settings.hysteresisCents}¢ held)
+            · edge bar ≥ ±{edgeStart}¢{edgeStart > 50 && ' (unreachable)'}
           </span>
           <button type="button" onClick={() => onChange({ ...DEFAULT_METER_SETTINGS })}>
             Reset

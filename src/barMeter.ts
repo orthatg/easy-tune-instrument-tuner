@@ -44,7 +44,10 @@ function quantize(cents: number, current: number, settings: MeterSettings): numb
 export type BarTone = 'off' | 'trail' | 'lit';
 
 /** Tone of each bar, flat edge to sharp edge; a faint trail runs from center to the lit bar. */
-export function barTones(barsPerSide: number, activeBar: number | null): BarTone[] {
+export function barTones(barsPerSide: number, requestedBar: number | null): BarTone[] {
+  // The meter state can lag a settings change by a frame; draw an out-of-range bar on the edge
+  const activeBar =
+    requestedBar === null ? null : Math.max(-barsPerSide, Math.min(barsPerSide, requestedBar));
   const tones: BarTone[] = [];
   for (let pos = -barsPerSide; pos <= barsPerSide; pos++) {
     if (activeBar === null) tones.push('off');
