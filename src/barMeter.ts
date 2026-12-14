@@ -13,6 +13,9 @@ export interface MeterState {
 
 export const INITIAL_METER_STATE: MeterState = { displayedCents: 0, activeBar: null };
 
+/** In tune means the center bar is lit, so the note display and the meter always agree. */
+export const isInTune = (state: MeterState) => state.activeBar === 0;
+
 const EASE_TIME_CONSTANT_MS = 60;
 const MAX_CENTS = 50; // nearest-note readings never exceed ±50¢
 

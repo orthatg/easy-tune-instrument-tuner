@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INITIAL_METER_STATE, barTones, stepMeter, type MeterState } from './barMeter';
+import { INITIAL_METER_STATE, barTones, isInTune, stepMeter, type MeterState } from './barMeter';
 import { DEFAULT_METER_SETTINGS, type MeterSettings } from './meterSettings';
 
 const FRAME_MS = 16;
@@ -60,5 +60,14 @@ describe('bar meter', () => {
     expect(barTones(3, -1)).toEqual(['off', 'off', 'lit', 'off', 'off', 'off', 'off']);
     expect(barTones(2, 0)).toEqual(['off', 'off', 'lit', 'off', 'off']);
     expect(barTones(2, null)).toEqual(['off', 'off', 'off', 'off', 'off']);
+  });
+
+  it('is in tune exactly when the center bar is lit, following the bar width', () => {
+    const narrow = { ...DEFAULT_METER_SETTINGS, centsPerBar: 6 };
+    // Bar 0 at 6¢/bar spans ±3¢, widened to ±5¢ by hysteresis while it's lit
+    expect(isInTune(settle(INITIAL_METER_STATE, 5.5))).toBe(true);
+    expect(isInTune(settle(INITIAL_METER_STATE, 5.5, 1000, narrow))).toBe(false);
+    expect(isInTune(settle(INITIAL_METER_STATE, 2, 1000, narrow))).toBe(true);
+    expect(isInTune(INITIAL_METER_STATE)).toBe(false);
   });
 });

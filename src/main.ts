@@ -1,6 +1,6 @@
 import './style.css';
 import { openMicrophone } from './audio';
-import { INITIAL_METER_STATE, barHeights, barTones, stepMeter } from './barMeter';
+import { INITIAL_METER_STATE, barHeights, barTones, isInTune, stepMeter } from './barMeter';
 import { createTunerSession, type TunerSnapshot } from './tunerSession';
 import {
   analyzeFrequency,
@@ -19,7 +19,6 @@ import {
   type SettingSpec,
 } from './meterSettings';
 
-const IN_TUNE_CENTS = 5;
 const STORAGE_KEY = 'tuner.transposition';
 
 const meter: MeterSettings = loadMeterSettings();
@@ -129,7 +128,6 @@ function renderReading(r: NoteReading) {
   hzEl.textContent = `${r.frequency.toFixed(1)} Hz`;
   targetEl.textContent = `${r.targetFrequency.toFixed(1)} Hz`;
   targetCents = r.cents;
-  noteDisplay.classList.toggle('in-tune', Math.abs(r.cents) <= IN_TUNE_CENTS);
   noteDisplay.classList.remove('idle');
 }
 
@@ -141,7 +139,6 @@ function clearReading() {
   hzEl.textContent = '– Hz';
   targetEl.textContent = '– Hz';
   targetCents = null;
-  noteDisplay.classList.remove('in-tune');
   noteDisplay.classList.add('idle');
 }
 
@@ -210,6 +207,7 @@ function frame(now: number) {
   meterState = stepMeter(meterState, targetCents, now - lastFrame, meter);
   lastFrame = now;
   renderBars(meterState.activeBar);
+  noteDisplay.classList.toggle('in-tune', isInTune(meterState));
   requestAnimationFrame(frame);
 }
 buildBars();
