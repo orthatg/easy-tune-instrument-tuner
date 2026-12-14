@@ -28,24 +28,17 @@ export const METER_SETTING_SPECS: readonly SettingSpec[] = [
   { key: 'hysteresisCents', label: 'Hysteresis', min: 0, max: 10, step: 0.5, unit: '¢' },
 ];
 
-const STORAGE_KEY = 'tuner.meterSettings';
-
-export function loadMeterSettings(): MeterSettings {
-  try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<MeterSettings>;
-    const settings = { ...DEFAULT_METER_SETTINGS };
-    for (const spec of METER_SETTING_SPECS) {
-      const v = stored[spec.key];
-      if (typeof v === 'number' && Number.isFinite(v)) {
-        settings[spec.key] = Math.min(spec.max, Math.max(spec.min, v));
-      }
+/** Coerce stored data into valid settings, clamping to each slider's range. */
+export function parseMeterSettings(raw: unknown): MeterSettings {
+  const stored = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<
+    Record<keyof MeterSettings, unknown>
+  >;
+  const settings = { ...DEFAULT_METER_SETTINGS };
+  for (const spec of METER_SETTING_SPECS) {
+    const v = stored[spec.key];
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      settings[spec.key] = Math.min(spec.max, Math.max(spec.min, v));
     }
-    return settings;
-  } catch {
-    return { ...DEFAULT_METER_SETTINGS };
   }
-}
-
-export function saveMeterSettings(settings: MeterSettings) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  return settings;
 }

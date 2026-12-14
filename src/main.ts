@@ -13,15 +13,12 @@ import {
 import {
   DEFAULT_METER_SETTINGS,
   METER_SETTING_SPECS,
-  loadMeterSettings,
-  saveMeterSettings,
   type MeterSettings,
   type SettingSpec,
 } from './meterSettings';
+import { meterSettingsPref, transpositionPref } from './prefs';
 
-const STORAGE_KEY = 'tuner.transposition';
-
-const meter: MeterSettings = loadMeterSettings();
+const meter: MeterSettings = meterSettingsPref.load();
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -80,8 +77,7 @@ const centsEl = $('#cents');
 const hzEl = $('#hz');
 const targetEl = $('#target');
 
-let transposition: Transposition =
-  TRANSPOSITIONS.find((t) => t.id === localStorage.getItem(STORAGE_KEY)) ?? TRANSPOSITIONS[0];
+let transposition: Transposition = transpositionPref.load();
 select.value = transposition.id;
 
 const session = createTunerSession(() => openMicrophone());
@@ -92,7 +88,7 @@ let meterState = INITIAL_METER_STATE;
 
 select.addEventListener('change', () => {
   transposition = TRANSPOSITIONS.find((t) => t.id === select.value) ?? TRANSPOSITIONS[0];
-  localStorage.setItem(STORAGE_KEY, transposition.id);
+  transpositionPref.save(transposition);
   renderSnapshot(session.getSnapshot());
 });
 
@@ -188,7 +184,7 @@ function syncDebugPanel() {
 function applyMeterSettings(next: MeterSettings) {
   const rebuild = next.barsPerSide !== meter.barsPerSide;
   Object.assign(meter, next);
-  saveMeterSettings(meter);
+  meterSettingsPref.save(meter);
   if (rebuild) buildBars();
   syncDebugPanel();
 }
