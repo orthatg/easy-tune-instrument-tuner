@@ -11,7 +11,20 @@ export async function openMicrophone(fftSize = 4096): Promise<SampleSource> {
     },
   });
 
+  try {
+    return connectAnalyser(stream, fftSize);
+  } catch (err) {
+    // Don't leave the mic (and the browser's recording indicator) on if the graph can't be built
+    stream.getTracks().forEach((t) => t.stop());
+    throw err;
+  }
+}
+
+function connectAnalyser(stream: MediaStream, fftSize: number): SampleSource {
   const context = new AudioContext();
+  // Created after awaiting mic permission, so autoplay rules may have started it suspended.
+  // Not awaited: without user activation the promise stays pending until the next gesture.
+  if (context.state === 'suspended') void context.resume();
   const source = context.createMediaStreamSource(stream);
   const analyser = context.createAnalyser();
   analyser.fftSize = fftSize; // time-domain buffer length; 4096 covers ~40 Hz at 48 kHz
