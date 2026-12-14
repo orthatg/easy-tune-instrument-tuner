@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { INITIAL_METER_STATE, barTones, stepMeter, type MeterState } from './barMeter';
+import { DEFAULT_METER_SETTINGS, type MeterSettings } from './meterSettings';
+
+const FRAME_MS = 16;
+
+/** Feed a steady reading for `ms` of animation frames. */
+function settle(
+  state: MeterState,
+  cents: number | null,
+  ms = 1000,
+  settings: MeterSettings = DEFAULT_METER_SETTINGS,
+): MeterState {
+  for (let t = 0; t < ms; t += FRAME_MS) state = stepMeter(state, cents, FRAME_MS, settings);
+  return state;
+}
+
+describe('bar meter', () => {
+  it('settles a steady reading onto its 10-cent bar', () => {
+    expect(settle(INITIAL_METER_STATE, 23).activeBar).toBe(2);
+    expect(settle(INITIAL_METER_STATE, -38).activeBar).toBe(-4);
+  });
+
+  it('stays on the current bar until the reading is past its edge plus the hysteresis margin', () => {
+    const onBar1 = settle(INITIAL_METER_STATE, 10);
+    expect(onBar1.activeBar).toBe(1);
+
+    // Bar 1 spans 5–15¢; with 2¢ hysteresis it holds until beyond 17¢
+    expect(settle(onBar1, 16.5).activeBar).toBe(1);
+    expect(settle(onBar1, 3.5).activeBar).toBe(1);
+    expect(settle(onBar1, 18).activeBar).toBe(2);
+    expect(settle(onBar1, 2).activeBar).toBe(0);
+  });
+
+  it('eases toward a sudden jump instead of snapping to it in one frame', () => {
+    const oneFrame = stepMeter(INITIAL_METER_STATE, 40, FRAME_MS, DEFAULT_METER_SETTINGS);
+    expect(oneFrame.activeBar).toBeLessThan(2);
+    expect(settle(INITIAL_METER_STATE, 40).activeBar).toBe(4);
+  });
+
+  it('pins readings beyond the outermost bar to that bar', () => {
+    const settings = { ...DEFAULT_METER_SETTINGS, barsPerSide: 3 };
+    expect(settle(INITIAL_METER_STATE, 49, 1000, settings).activeBar).toBe(3);
+    expect(settle(INITIAL_METER_STATE, -49, 1000, settings).activeBar).toBe(-3);
+  });
+
+  it('keeps the lit bar on the meter when the bar count shrinks mid-reading', () => {
+    const atEdge = settle(INITIAL_METER_STATE, 48); // bar 5 of 5
+    const fewer = { ...DEFAULT_METER_SETTINGS, barsPerSide: 3 };
+    expect(stepMeter(atEdge, 48, FRAME_MS, fewer).activeBar).toBe(3);
+  });
+
+  it('lights no bar when there is no reading', () => {
+    const playing = settle(INITIAL_METER_STATE, 23);
+    expect(settle(playing, null, FRAME_MS).activeBar).toBeNull();
+  });
+
+  it('lights the active bar and trails the bars between it and center', () => {
+    expect(barTones(3, 2)).toEqual(['off', 'off', 'off', 'off', 'trail', 'lit', 'off']);
+    expect(barTones(3, -1)).toEqual(['off', 'off', 'lit', 'off', 'off', 'off', 'off']);
+    expect(barTones(2, 0)).toEqual(['off', 'off', 'lit', 'off', 'off']);
+    expect(barTones(2, null)).toEqual(['off', 'off', 'off', 'off', 'off']);
+  });
+});

@@ -1,5 +1,6 @@
 import './style.css';
 import { openMicrophone } from './audio';
+import { INITIAL_METER_STATE, barHeights, barTones, stepMeter } from './barMeter';
 import { createTunerSession, type TunerSnapshot } from './tunerSession';
 import {
   analyzeFrequency,
@@ -87,10 +88,8 @@ select.value = transposition.id;
 const session = createTunerSession(() => openMicrophone());
 
 // Shared state between the session and the render loop
-let targetCents = 0;
-let displayedCents = 0;
-let hasReading = false;
-let activeBar = 0; // -barsPerSide..barsPerSide, 0 = center
+let targetCents: number | null = null;
+let meterState = INITIAL_METER_STATE;
 
 select.addEventListener('change', () => {
   transposition = TRANSPOSITIONS.find((t) => t.id === select.value) ?? TRANSPOSITIONS[0];
@@ -129,10 +128,9 @@ function renderReading(r: NoteReading) {
   centsEl.textContent = `${c > 0 ? '+' : ''}${c}`;
   hzEl.textContent = `${r.frequency.toFixed(1)} Hz`;
   targetEl.textContent = `${r.targetFrequency.toFixed(1)} Hz`;
-  targetCents = Math.max(-50, Math.min(50, r.cents));
+  targetCents = r.cents;
   noteDisplay.classList.toggle('in-tune', Math.abs(r.cents) <= IN_TUNE_CENTS);
   noteDisplay.classList.remove('idle');
-  hasReading = true;
 }
 
 function clearReading() {
@@ -142,48 +140,27 @@ function clearReading() {
   centsEl.textContent = '–';
   hzEl.textContent = '– Hz';
   targetEl.textContent = '– Hz';
-  targetCents = 0;
+  targetCents = null;
   noteDisplay.classList.remove('in-tune');
   noteDisplay.classList.add('idle');
-  hasReading = false;
-}
-
-function barMarkup(barsPerSide: number): string {
-  const parts: string[] = [];
-  for (let i = -barsPerSide; i <= barsPerSide; i++) {
-    // Shortest at the edges, tallest in the center
-    const height = 28 + (72 * (barsPerSide - Math.abs(i))) / barsPerSide;
-    const side = i < 0 ? 'flat' : i > 0 ? 'sharp' : 'center';
-    parts.push(`<div class="bar ${side}" style="height:${height}%"></div>`);
-  }
-  return parts.join('');
-}
-
-/** Map cents to a bar index, sticking to the current bar until clearly past its edge. */
-function quantizeCents(cents: number, current: number): number {
-  const { barsPerSide, centsPerBar, hysteresisCents } = meter;
-  const center = current * centsPerBar;
-  if (Math.abs(cents - center) <= centsPerBar / 2 + hysteresisCents) return current;
-  const idx = Math.round(cents / centsPerBar);
-  return Math.max(-barsPerSide, Math.min(barsPerSide, idx));
-}
-
-function renderBars(index: number, active: boolean) {
-  bars.forEach((bar, i) => {
-    const pos = i - meter.barsPerSide;
-    const lit = active && pos === index;
-    // Faint trail from center out to the active bar shows direction at a glance
-    const trail =
-      active && index !== 0 && Math.sign(pos) === Math.sign(index) && Math.abs(pos) < Math.abs(index);
-    bar.classList.toggle('lit', lit);
-    bar.classList.toggle('trail', trail);
-  });
 }
 
 function buildBars() {
-  barsEl.innerHTML = barMarkup(meter.barsPerSide);
+  const n = meter.barsPerSide;
+  barsEl.innerHTML = barHeights(n)
+    .map((h, i) => {
+      const side = i < n ? 'flat' : i > n ? 'sharp' : 'center';
+      return `<div class="bar ${side}" style="height:${h}%"></div>`;
+    })
+    .join('');
   bars = Array.from(barsEl.querySelectorAll<HTMLElement>('.bar'));
-  activeBar = 0;
+}
+
+function renderBars(activeBar: number | null) {
+  barTones(meter.barsPerSide, activeBar).forEach((tone, i) => {
+    bars[i].classList.toggle('lit', tone === 'lit');
+    bars[i].classList.toggle('trail', tone === 'trail');
+  });
 }
 
 // --- Debug panel ---
@@ -227,15 +204,12 @@ document.querySelectorAll<HTMLInputElement>('.debug input[type="range"]').forEac
 });
 $('#debug-reset').addEventListener('click', () => applyMeterSettings({ ...DEFAULT_METER_SETTINGS }));
 
-// Render loop: eases the cents value toward the latest target independently of analysis rate
+// Render loop: eases the meter toward the latest reading independently of analysis rate
 let lastFrame = performance.now();
 function frame(now: number) {
-  const dt = Math.min(100, now - lastFrame);
+  meterState = stepMeter(meterState, targetCents, now - lastFrame, meter);
   lastFrame = now;
-  const ease = 1 - Math.exp(-dt / 60); // ~60 ms time constant
-  displayedCents += (targetCents - displayedCents) * ease;
-  activeBar = hasReading ? quantizeCents(displayedCents, activeBar) : 0;
-  renderBars(activeBar, hasReading);
+  renderBars(meterState.activeBar);
   requestAnimationFrame(frame);
 }
 buildBars();

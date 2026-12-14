@@ -1,0 +1,67 @@
+import type { MeterSettings } from './meterSettings';
+
+/**
+ * The quantized bar meter: eases toward the latest cents reading on every
+ * animation frame and snaps the eased value to a bar, with hysteresis so the
+ * lit bar doesn't flicker at bucket edges.
+ */
+export interface MeterState {
+  displayedCents: number;
+  /** -barsPerSide..barsPerSide, 0 = center; null when there's no reading. */
+  activeBar: number | null;
+}
+
+export const INITIAL_METER_STATE: MeterState = { displayedCents: 0, activeBar: null };
+
+const EASE_TIME_CONSTANT_MS = 60;
+const MAX_CENTS = 50; // nearest-note readings never exceed ±50¢
+
+export function stepMeter(
+  state: MeterState,
+  targetCents: number | null,
+  dtMs: number,
+  settings: MeterSettings,
+): MeterState {
+  const target = targetCents === null ? 0 : Math.max(-MAX_CENTS, Math.min(MAX_CENTS, targetCents));
+  const ease = 1 - Math.exp(-Math.min(100, dtMs) / EASE_TIME_CONSTANT_MS);
+  const displayedCents = state.displayedCents + (target - state.displayedCents) * ease;
+  const activeBar = targetCents === null ? null : quantize(displayedCents, state.activeBar ?? 0, settings);
+  return { displayedCents, activeBar };
+}
+
+/** Map cents to a bar, sticking to the current bar until clearly past its edge. */
+function quantize(cents: number, current: number, settings: MeterSettings): number {
+  const { barsPerSide, centsPerBar, hysteresisCents } = settings;
+  const clampBar = (bar: number) => Math.max(-barsPerSide, Math.min(barsPerSide, bar));
+  const held = clampBar(current); // settings may have shrunk since the last frame
+  if (Math.abs(cents - held * centsPerBar) <= centsPerBar / 2 + hysteresisCents) return held;
+  return clampBar(Math.round(cents / centsPerBar));
+}
+
+export type BarTone = 'off' | 'trail' | 'lit';
+
+/** Tone of each bar, flat edge to sharp edge; a faint trail runs from center to the lit bar. */
+export function barTones(barsPerSide: number, activeBar: number | null): BarTone[] {
+  const tones: BarTone[] = [];
+  for (let pos = -barsPerSide; pos <= barsPerSide; pos++) {
+    if (activeBar === null) tones.push('off');
+    else if (pos === activeBar) tones.push('lit');
+    else if (
+      activeBar !== 0 &&
+      Math.sign(pos) === Math.sign(activeBar) &&
+      Math.abs(pos) < Math.abs(activeBar)
+    )
+      tones.push('trail');
+    else tones.push('off');
+  }
+  return tones;
+}
+
+/** Bar heights as % of the meter: shortest at the edges, tallest in the center. */
+export function barHeights(barsPerSide: number): number[] {
+  const heights: number[] = [];
+  for (let pos = -barsPerSide; pos <= barsPerSide; pos++) {
+    heights.push(28 + (72 * (barsPerSide - Math.abs(pos))) / barsPerSide);
+  }
+  return heights;
+}
