@@ -1,6 +1,6 @@
 import './style.css';
-import { startMicrophone, type AudioInput } from './audio';
-import { detectPitch } from './pitchDetector';
+import { openMicrophone } from './audio';
+import { createTunerSession, type TunerSnapshot } from './tunerSession';
 import {
   analyzeFrequency,
   noteName,
@@ -18,8 +18,6 @@ import {
   type SettingSpec,
 } from './meterSettings';
 
-const ANALYSIS_INTERVAL_MS = 50; // audio analysis cadence, decoupled from rendering
-const HOLD_MS = 600; // keep last note on screen briefly after sound stops
 const IN_TUNE_CENTS = 5;
 const STORAGE_KEY = 'tuner.transposition';
 
@@ -86,13 +84,9 @@ let transposition: Transposition =
   TRANSPOSITIONS.find((t) => t.id === localStorage.getItem(STORAGE_KEY)) ?? TRANSPOSITIONS[0];
 select.value = transposition.id;
 
-let input: AudioInput | null = null;
-let analysisTimer: number | undefined;
-let buffer: Float32Array<ArrayBuffer> | null = null;
+const session = createTunerSession(() => openMicrophone());
 
-// Shared state between the analysis loop and the render loop
-let latestFrequency: number | null = null;
-let lastHeardAt = 0;
+// Shared state between the session and the render loop
 let targetCents = 0;
 let displayedCents = 0;
 let hasReading = false;
@@ -101,49 +95,27 @@ let activeBar = 0; // -barsPerSide..barsPerSide, 0 = center
 select.addEventListener('change', () => {
   transposition = TRANSPOSITIONS.find((t) => t.id === select.value) ?? TRANSPOSITIONS[0];
   localStorage.setItem(STORAGE_KEY, transposition.id);
-  if (latestFrequency !== null) renderReading(analyzeFrequency(latestFrequency, transposition));
+  renderSnapshot(session.getSnapshot());
 });
 
-startBtn.addEventListener('click', async () => {
-  if (input) {
-    stop();
-    return;
-  }
-  try {
-    input = await startMicrophone();
-    buffer = new Float32Array(input.analyser.fftSize);
-    analysisTimer = window.setInterval(analyze, ANALYSIS_INTERVAL_MS);
-    startBtn.textContent = 'Stop';
-    statusEl.textContent = `Listening · ${input.context.sampleRate} Hz`;
-  } catch (err) {
-    statusEl.textContent = `Microphone unavailable: ${(err as Error).message}`;
-  }
+startBtn.addEventListener('click', () => {
+  const { status } = session.getSnapshot();
+  if (status === 'listening' || status === 'starting') session.stop();
+  else void session.start();
 });
 
-function stop() {
-  window.clearInterval(analysisTimer);
-  input?.stop();
-  input = null;
-  latestFrequency = null;
-  startBtn.textContent = 'Start tuner';
-  statusEl.textContent = '';
-  clearReading();
-}
+session.subscribe(() => renderSnapshot(session.getSnapshot()));
 
-function analyze() {
-  if (!input || !buffer) return;
-  input.analyser.getFloatTimeDomainData(buffer);
-  const result = detectPitch(buffer, input.context.sampleRate);
-  const now = performance.now();
-
-  if (result && result.clarity > 0.85) {
-    latestFrequency = result.frequency;
-    lastHeardAt = now;
-    renderReading(analyzeFrequency(result.frequency, transposition));
-  } else if (latestFrequency !== null && now - lastHeardAt > HOLD_MS) {
-    latestFrequency = null;
-    clearReading();
-  }
+function renderSnapshot(snap: TunerSnapshot) {
+  startBtn.textContent = snap.status === 'idle' || snap.status === 'error' ? 'Start tuner' : 'Stop';
+  statusEl.textContent =
+    snap.status === 'listening'
+      ? `Listening · ${snap.sampleRate} Hz`
+      : snap.status === 'error'
+        ? `Microphone unavailable: ${snap.error}`
+        : '';
+  if (snap.frequency === null) clearReading();
+  else renderReading(analyzeFrequency(snap.frequency, transposition));
 }
 
 function renderReading(r: NoteReading) {

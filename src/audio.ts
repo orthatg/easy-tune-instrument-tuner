@@ -1,10 +1,7 @@
-export interface AudioInput {
-  context: AudioContext;
-  analyser: AnalyserNode;
-  stop: () => void;
-}
+import type { SampleSource } from './tunerSession';
 
-export async function startMicrophone(fftSize = 4096): Promise<AudioInput> {
+/** Production SampleSource adapter: the user's microphone via Web Audio. */
+export async function openMicrophone(fftSize = 4096): Promise<SampleSource> {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: {
       channelCount: 1,
@@ -22,8 +19,9 @@ export async function startMicrophone(fftSize = 4096): Promise<AudioInput> {
   source.connect(analyser);
 
   return {
-    context,
-    analyser,
+    sampleRate: context.sampleRate,
+    bufferSize: analyser.fftSize,
+    read: (buffer) => analyser.getFloatTimeDomainData(buffer as Float32Array<ArrayBuffer>),
     stop: () => {
       stream.getTracks().forEach((t) => t.stop());
       source.disconnect();
