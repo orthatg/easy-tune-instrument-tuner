@@ -23,7 +23,7 @@
 
 Logic lives in framework-free modules; React components only render. Keep it that way.
 
-- `src/tunerSession.ts`: mic lifecycle, analysis timer, clarity gate, note hold. Audio comes in through the `SampleSource` interface: `src/audio.ts` is the microphone adapter, and `src/test/sineSource.ts` is the test adapter.
+- `src/tunerSession.ts`: mic lifecycle, analysis timer, clarity gate, note hold. Audio comes in through the `SampleSource` interface: `src/audio.ts` is the microphone adapter, and `src/sineSource.ts` is the synthetic adapter used by the debug test tone and the tests.
 - `src/barMeter.ts`: the quantized bar meter (easing, hysteresis, lit/trail tones) and `isInTune`, the only definition of "in tune".
 - `src/persisted.ts` + `src/prefs.ts`: every `localStorage` preference goes through `persisted()`.
 - `src/hooks/`: thin React hooks over those modules. Pass data as props from `App`; there is no shared context or store, so don't add one until the tree is deep enough to need it.

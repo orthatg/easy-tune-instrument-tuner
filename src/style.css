@@ -224,3 +224,37 @@ button {
   color: var(--fg);
   border: 1px solid #2c333d;
 }
+
+.test-tone {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #2c333d;
+}
+.debug-heading {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tone-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tone-notes button {
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid #2c333d;
+}
+.tone-notes button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #1a1300;
+  border-color: var(--accent);
+}
+.debug-row input:disabled {
+  opacity: 0.4;
+}
