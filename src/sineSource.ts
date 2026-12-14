@@ -1,8 +1,11 @@
-import type { SampleSource } from '../tunerSession';
+import type { SampleSource } from './tunerSession';
 
 export const SAMPLE_RATE = 48000;
 
-/** Test SampleSource adapter: a phase-continuous sine wave whose frequency can change mid-session. */
+/**
+ * Synthetic SampleSource adapter: a phase-continuous sine wave whose frequency can
+ * change mid-session. Drives the debug test tone and the tests; null is silence.
+ */
 export function sineSource(frequency: number | null) {
   let phase = 0;
   const source: SampleSource & { frequency: number | null; stopped: boolean } = {

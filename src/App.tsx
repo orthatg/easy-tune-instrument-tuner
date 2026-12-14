@@ -3,17 +3,27 @@ import { analyzeFrequency } from './notes';
 import { isInTune } from './barMeter';
 import { meterSettingsPref, transpositionPref } from './prefs';
 import type { TunerSession } from './tunerSession';
+import type { TestTone } from './testTone';
 import { useTuner } from './hooks/useTuner';
 import { usePersistentState } from './hooks/usePersistentState';
 import { useBarMeter } from './hooks/useBarMeter';
+import { useTestTone } from './hooks/useTestTone';
 import { InstrumentSelect } from './components/InstrumentSelect';
 import { NoteBadge } from './components/NoteBadge';
 import { BarMeter } from './components/BarMeter';
 import { ConcertPitch, Readout } from './components/Readout';
 import { DebugPanel } from './components/DebugPanel';
 
-export function App({ session }: { session: TunerSession }) {
-  const tuner = useTuner(session);
+interface Props {
+  /** The microphone-backed session. */
+  session: TunerSession;
+  /** Debug tone that stands in for the mic while a test note is chosen. */
+  testTone: TestTone;
+}
+
+export function App({ session, testTone }: Props) {
+  const tone = useTestTone(testTone, session);
+  const tuner = useTuner(tone.note === null ? session : testTone.session);
   const [transposition, setTransposition] = usePersistentState(transpositionPref);
   const [meterSettings, setMeterSettings] = usePersistentState(meterSettingsPref);
 
@@ -23,6 +33,12 @@ export function App({ session }: { session: TunerSession }) {
   );
   const activeBar = useBarMeter(reading?.cents ?? null, meterSettings);
   const running = tuner.status === 'listening' || tuner.status === 'starting';
+
+  function toggleRunning() {
+    if (tone.note !== null) tone.setNote(null);
+    else if (running) session.stop();
+    else void session.start();
+  }
 
   return (
     <main className="tuner">
@@ -40,15 +56,14 @@ export function App({ session }: { session: TunerSession }) {
 
       <Readout reading={reading} />
 
-      <button onClick={() => (running ? session.stop() : void session.start())}>
-        {running ? 'Stop' : 'Start tuner'}
-      </button>
+      <button onClick={() => toggleRunning()}>{running ? 'Stop' : 'Start tuner'}</button>
       <p className="status">
-        {tuner.status === 'listening' && `Listening · ${tuner.sampleRate} Hz`}
+        {tuner.status === 'listening' &&
+          (tone.note === null ? `Listening · ${tuner.sampleRate} Hz` : 'Test tone · no mic')}
         {tuner.status === 'error' && `Microphone unavailable: ${tuner.error}`}
       </p>
 
-      <DebugPanel settings={meterSettings} onChange={setMeterSettings} />
+      <DebugPanel settings={meterSettings} onChange={setMeterSettings} tone={tone} />
     </main>
   );
 }

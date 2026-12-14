@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTunerSession, type SampleSource } from './tunerSession';
-import { SAMPLE_RATE, sineSource } from './test/sineSource';
+import { SAMPLE_RATE, sineSource } from './sineSource';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());

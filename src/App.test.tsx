@@ -3,7 +3,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { createTunerSession } from './tunerSession';
-import { centsFromA4, sineSource } from './test/sineSource';
+import { centsFromA4, sineSource } from './sineSource';
+import { createTestTone } from './testTone';
 
 beforeEach(() => {
   localStorage.clear();
@@ -29,7 +30,7 @@ afterEach(() => {
 async function startTunerWith(cents: number) {
   const source = sineSource(centsFromA4(cents));
   const session = createTunerSession(async () => source);
-  const view = render(<App session={session} />);
+  const view = render(<App session={session} testTone={createTestTone()} />);
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start tuner' }));
   });
@@ -89,5 +90,32 @@ describe('tuner app', () => {
     expect(noteBadge(container).textContent).toBe('–');
     expect(meter(container)).toBe('...........');
     expect(screen.getByRole('button', { name: 'Start tuner' })).toBeTruthy();
+  });
+
+  it('plays debug test notes pushed flat or sharp without opening the mic', async () => {
+    const openMic = vi.fn(() => Promise.reject(new Error('mic should not be opened')));
+    const { container } = render(<App session={createTunerSession(openMic)} testTone={createTestTone()} />);
+
+    // A pure tone keeps the bar assertions exact; jitter itself is covered in testTone.test.ts
+    fireEvent.change(screen.getByRole('slider', { name: 'Jitter' }), { target: { value: '0' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'A4' }));
+    });
+    fireEvent.change(screen.getByRole('slider', { name: 'Offset' }), { target: { value: '23' } });
+    await settle();
+    expect(noteBadge(container).textContent).toBe('A4');
+    expect(meter(container)).toBe('......tL...');
+    expect(screen.getByText('Test tone · no mic')).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Offset' }), { target: { value: '-38' } });
+    await settle();
+    expect(meter(container)).toBe('.Lttt......');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Off' }));
+    });
+    await settle(100);
+    expect(noteBadge(container).textContent).toBe('–');
+    expect(openMic).not.toHaveBeenCalled();
   });
 });
