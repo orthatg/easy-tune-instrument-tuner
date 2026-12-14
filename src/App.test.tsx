@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from './App';
+import { createTunerSession } from './tunerSession';
+import { centsFromA4, sineSource } from './test/sineSource';
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.useFakeTimers({
+    toFake: [
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'performance',
+      'Date',
+    ],
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+/** Render the app against a session fed by a synthetic tone, and start it. */
+async function startTunerWith(cents: number) {
+  const source = sineSource(centsFromA4(cents));
+  const session = createTunerSession(async () => source);
+  const view = render(<App session={session} />);
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Start tuner' }));
+  });
+  await settle();
+  return { ...view, source };
+}
+
+const settle = (ms = 1000) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+/** Bars flat→sharp as a string: L = lit, t = trail, . = off. */
+const meter = (container: HTMLElement) =>
+  [...container.querySelectorAll('.bar')]
+    .map((b) => (b.classList.contains('lit') ? 'L' : b.classList.contains('trail') ? 't' : '.'))
+    .join('');
+
+const noteBadge = (container: HTMLElement) => container.querySelector('.note-display')!;
+
+describe('tuner app', () => {
+  it('shows the note, cents and lit bar for a sharp tone', async () => {
+    const { container } = await startTunerWith(23);
+
+    expect(noteBadge(container).textContent).toBe('A4');
+    expect(screen.getByText('+23')).toBeTruthy();
+    expect(meter(container)).toBe('......tL...');
+  });
+
+  it('shows the written note for a transposing instrument and remembers the choice', async () => {
+    const { container, unmount } = await startTunerWith(0);
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Bb' } });
+    expect(noteBadge(container).textContent).toBe('B4');
+    expect(screen.getByText('Concert A4')).toBeTruthy();
+
+    unmount();
+    const again = await startTunerWith(0);
+    expect(noteBadge(again.container).textContent).toBe('B4');
+  });
+
+  it('marks the note in tune only while the center bar is lit', async () => {
+    const { container, source } = await startTunerWith(2);
+    expect(noteBadge(container).classList.contains('in-tune')).toBe(true);
+
+    source.frequency = centsFromA4(30);
+    await settle();
+    expect(noteBadge(container).classList.contains('in-tune')).toBe(false);
+  });
+
+  it('stop releases the mic and returns to an idle meter', async () => {
+    const { container, source } = await startTunerWith(23);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    });
+    await settle(100);
+
+    expect(source.stopped).toBe(true);
+    expect(noteBadge(container).textContent).toBe('–');
+    expect(meter(container)).toBe('...........');
+    expect(screen.getByRole('button', { name: 'Start tuner' })).toBeTruthy();
+  });
+});
