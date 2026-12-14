@@ -1,0 +1,152 @@
+:root {
+  color-scheme: dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  --bg: #111418;
+  --panel: #1a1f26;
+  --fg: #e8ecf1;
+  --muted: #8b95a3;
+  --accent: #f2b33d;
+  --good: #3ddc84;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.tuner {
+  width: min(92vw, 460px);
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  text-align: center;
+}
+
+.selector {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.selector select {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid #2c333d;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.note-display {
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: color 120ms;
+}
+.note-display .note {
+  font-size: 6rem;
+  font-weight: 700;
+}
+.note-display .octave {
+  font-size: 2.2rem;
+  font-weight: 600;
+  color: var(--muted);
+  vertical-align: sub;
+  margin-left: 2px;
+}
+.note-display.in-tune {
+  color: var(--good);
+}
+.note-display.idle {
+  color: var(--muted);
+}
+.concert {
+  color: var(--muted);
+  font-size: 0.9rem;
+  min-height: 1.2em;
+}
+
+.meter .scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.meter .track {
+  position: relative;
+  height: 56px;
+  background: var(--bg);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.meter .center {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 10%;
+  transform: translateX(-50%);
+  background: rgba(61, 220, 132, 0.12);
+  border-left: 1px solid var(--good);
+  border-right: 1px solid var(--good);
+}
+.meter .needle {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: translateX(-50%);
+}
+
+.readout {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.readout > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.readout .label {
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #1a1300;
+  cursor: pointer;
+}
+.status {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  min-height: 1em;
+}
