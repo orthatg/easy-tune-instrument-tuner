@@ -9,15 +9,26 @@ export interface MeterState {
   displayedCents: number;
   /** -barsPerSide..barsPerSide, 0 = center; null when there's no reading. */
   activeBar: number | null;
+  /** The pitch line's position, on a slower spring than the bars so it glides between readings. */
+  lineCents: number;
+  /** The pitch line's speed in cents per millisecond. */
+  lineVelocity: number;
 }
 
-export const INITIAL_METER_STATE: MeterState = { displayedCents: 0, activeBar: null };
+export const INITIAL_METER_STATE: MeterState = {
+  displayedCents: 0,
+  activeBar: null,
+  lineCents: 0,
+  lineVelocity: 0,
+};
 
 /** In tune means the center bar is lit, so the note display and the meter always agree. */
 export const isInTune = (state: Pick<MeterState, 'activeBar'>) => state.activeBar === 0;
 
 const EASE_TIME_CONSTANT_MS = 60;
 const MAX_CENTS = 50; // nearest-note readings never exceed ±50¢
+/** Pitch line spring stiffness, per ms: covers about 90% of a jump in roughly 200 ms. */
+const LINE_OMEGA = 0.02;
 
 export function stepMeter(
   state: MeterState,
@@ -29,7 +40,27 @@ export function stepMeter(
   const ease = 1 - Math.exp(-Math.min(100, dtMs) / EASE_TIME_CONSTANT_MS);
   const displayedCents = state.displayedCents + (target - state.displayedCents) * ease;
   const activeBar = targetCents === null ? null : quantize(displayedCents, state.activeBar ?? 0, settings);
-  return { displayedCents, activeBar };
+  // The line appears where the pitch is instead of sliding in from wherever it was last hidden
+  const line =
+    state.activeBar === null
+      ? { cents: target, velocity: 0 }
+      : stepSpring(state.lineCents, state.lineVelocity, target, Math.min(100, dtMs));
+  return { displayedCents, activeBar, lineCents: line.cents, lineVelocity: line.velocity };
+}
+
+/**
+ * Exact step of a critically damped spring toward `target`: it keeps its speed
+ * across readings so the line glides rather than lurching at each one, and it
+ * settles without bouncing. Exact, so a long frame can't make it unstable.
+ */
+function stepSpring(position: number, velocity: number, target: number, dtMs: number) {
+  const offset = position - target;
+  const decay = Math.exp(-LINE_OMEGA * dtMs);
+  const k = (velocity + LINE_OMEGA * offset) * dtMs;
+  return {
+    cents: target + (offset + k) * decay,
+    velocity: (velocity - LINE_OMEGA * k) * decay,
+  };
 }
 
 /** Map cents to a bar, sticking to the current bar until clearly past its edge. */
