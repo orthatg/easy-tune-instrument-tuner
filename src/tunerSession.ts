@@ -1,3 +1,4 @@
+import { createMedianFilter } from './medianFilter';
 import { detectPitch } from './pitchDetector';
 
 /** Where the session gets audio from. Mic in production, synthetic tones in tests. */
@@ -24,6 +25,8 @@ export interface TunerSessionOptions {
   minClarity?: number;
   /** Keep the last note this long after sound stops. */
   holdMs?: number;
+  /** Median over this many clear readings, so a lone octave jump never reaches the display. */
+  medianWindow?: number;
   now?: () => number;
 }
 
@@ -33,6 +36,7 @@ export function createTunerSession(
     intervalMs = 50,
     minClarity = 0.85,
     holdMs = 600,
+    medianWindow = 5,
     now = () => performance.now(),
   }: TunerSessionOptions = {},
 ) {
@@ -42,6 +46,7 @@ export function createTunerSession(
   let buffer: Float32Array<ArrayBuffer> | null = null;
   let timer: ReturnType<typeof setInterval> | undefined;
   let lastHeardAt = 0;
+  const median = createMedianFilter(medianWindow);
   let generation = 0; // bumped by stop() so a start() still awaiting its source can tell it was cancelled
 
   function update(patch: Partial<TunerSnapshot>) {
@@ -56,8 +61,9 @@ export function createTunerSession(
     const t = now();
     if (result && result.clarity > minClarity) {
       lastHeardAt = t;
-      update({ frequency: result.frequency });
+      update({ frequency: median.push(result.frequency) });
     } else if (snapshot.frequency !== null && t - lastHeardAt > holdMs) {
+      median.reset();
       update({ frequency: null });
     }
   }
@@ -98,6 +104,7 @@ export function createTunerSession(
       source?.stop();
       source = null;
       buffer = null;
+      median.reset();
       update({ status: 'idle', sampleRate: null, frequency: null });
     },
   };
