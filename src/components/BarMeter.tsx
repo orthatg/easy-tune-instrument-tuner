@@ -6,8 +6,8 @@ import type { BarLayout } from '../prefs';
 interface Props {
   settings: MeterSettings;
   activeBar: number | null;
-  /** Eased cents reading; null hides the pitch line. */
-  displayedCents: number | null;
+  /** Pitch line position in cents; null hides the line. */
+  lineCents: number | null;
   /** Vertical: upright bars flat→sharp left to right. Horizontal: flat bars flat→sharp bottom to top. */
   layout: BarLayout;
 }
@@ -17,7 +17,7 @@ interface Props {
  * at that bar's center pitch. Both layouts keep the same flat→sharp DOM order; CSS
  * turns the row into a stack.
  */
-export function BarMeter({ settings, activeBar, displayedCents, layout }: Props) {
+export function BarMeter({ settings, activeBar, lineCents, layout }: Props) {
   const { barsPerSide } = settings;
   const tones = barTones(barsPerSide, activeBar);
   const lengths = barHeights(barsPerSide);
@@ -42,11 +42,11 @@ export function BarMeter({ settings, activeBar, displayedCents, layout }: Props)
           {lengths.map((_, i) => (
             <div key={i} className="pitch-tick" style={{ '--slot': i } as CSSProperties} />
           ))}
-          {displayedCents !== null && (
+          {lineCents !== null && (
             <div
               className="pitch-line"
               data-testid="pitch-line"
-              style={{ '--slot': pitchSlot(displayedCents, settings) + barsPerSide } as CSSProperties}
+              style={{ '--slot': pitchSlot(lineCents, settings) + barsPerSide } as CSSProperties}
             />
           )}
         </div>

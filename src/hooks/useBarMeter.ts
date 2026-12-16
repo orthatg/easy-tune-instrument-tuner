@@ -4,11 +4,11 @@ import type { MeterSettings } from '../meterSettings';
 
 export interface BarMeterView {
   activeBar: number | null;
-  /** Eased cents reading for the pitch line, to 0.1¢; null when there's no reading. */
-  displayedCents: number | null;
+  /** Pitch line position in cents, to 0.1¢; null when there's no reading. */
+  lineCents: number | null;
 }
 
-const IDLE: BarMeterView = { activeBar: null, displayedCents: null };
+const IDLE: BarMeterView = { activeBar: null, lineCents: null };
 
 /**
  * Run the bar meter on requestAnimationFrame, separate from the analysis rate.
@@ -31,11 +31,9 @@ export function useBarMeter(targetCents: number | null, settings: MeterSettings)
       state = stepMeter(state, latest.current.targetCents, now - last, latest.current.settings);
       last = now;
       const activeBar = state.activeBar;
-      const displayedCents = activeBar === null ? null : Math.round(state.displayedCents * 10) / 10;
+      const lineCents = activeBar === null ? null : Math.round(state.lineCents * 10) / 10;
       setView((prev) =>
-        prev.activeBar === activeBar && prev.displayedCents === displayedCents
-          ? prev
-          : { activeBar, displayedCents },
+        prev.activeBar === activeBar && prev.lineCents === lineCents ? prev : { activeBar, lineCents },
       );
       frameId = requestAnimationFrame(frame);
     };

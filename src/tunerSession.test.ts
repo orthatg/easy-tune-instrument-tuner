@@ -35,6 +35,20 @@ describe('tuner session', () => {
     expect(session.getSnapshot().frequency).toBeNull();
   });
 
+  it('ignores a one-reading octave jump but follows a held note change', async () => {
+    const source = sineSource(440);
+    const session = await startedSession(source);
+    vi.advanceTimersByTime(250);
+
+    source.frequency = 880;
+    vi.advanceTimersByTime(50);
+    expect(session.getSnapshot().frequency).toBeCloseTo(440, 0);
+
+    source.frequency = 330;
+    vi.advanceTimersByTime(200);
+    expect(session.getSnapshot().frequency).toBeCloseTo(330, 0);
+  });
+
   it('stop releases the source and returns to idle with no note', async () => {
     const source = sineSource(440);
     const session = await startedSession(source);

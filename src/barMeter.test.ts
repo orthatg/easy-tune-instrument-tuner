@@ -78,6 +78,39 @@ describe('bar meter', () => {
 });
 
 describe('pitch line', () => {
+  const playing = (cents: number) => settle(INITIAL_METER_STATE, cents);
+
+  it('appears at the reading instead of sliding in from center', () => {
+    const first = stepMeter(INITIAL_METER_STATE, 30, FRAME_MS, DEFAULT_METER_SETTINGS);
+    expect(first.lineCents).toBe(30);
+  });
+
+  it('glides to a new reading more slowly than the bars, then settles on it', () => {
+    let state = playing(0);
+    state = settle(state, 40, 100);
+    expect(state.lineCents).toBeGreaterThan(10);
+    expect(state.lineCents).toBeLessThan(state.displayedCents);
+
+    state = settle(state, 40, 1000);
+    expect(state.lineCents).toBeCloseTo(40, 1);
+  });
+
+  it('settles without overshooting the reading', () => {
+    let state = playing(0);
+    let highest = 0;
+    for (let t = 0; t < 1500; t += FRAME_MS) {
+      state = stepMeter(state, 40, FRAME_MS, DEFAULT_METER_SETTINGS);
+      highest = Math.max(highest, state.lineCents);
+    }
+    expect(highest).toBeLessThanOrEqual(40);
+  });
+
+  it('stays stable through a long frame', () => {
+    const state = stepMeter(playing(0), 40, 5000, DEFAULT_METER_SETTINGS);
+    expect(state.lineCents).toBeGreaterThanOrEqual(0);
+    expect(state.lineCents).toBeLessThanOrEqual(40);
+  });
+
   it('sits under the center of a bar when the pitch is at the center of its range', () => {
     expect(pitchSlot(0, DEFAULT_METER_SETTINGS)).toBe(0);
     expect(pitchSlot(20, DEFAULT_METER_SETTINGS)).toBe(2);

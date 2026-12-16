@@ -41,7 +41,7 @@ describe('test tone', () => {
     vi.advanceTimersByTime(100);
 
     await tone.play(testToneFrequency(45, -20)); // A2, 20 cents flat
-    vi.advanceTimersByTime(100);
+    vi.advanceTimersByTime(150); // the session's median needs 3 new readings to follow a change
 
     // 110 Hz · 2^(−20/1200) ≈ 108.73 Hz
     expect(tone.session.getSnapshot().frequency).toBeCloseTo(108.73, 0);

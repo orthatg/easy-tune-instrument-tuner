@@ -32,7 +32,7 @@ export function App({ session, testTone }: Props) {
     () => (tuner.frequency === null ? null : analyzeFrequency(tuner.frequency, transposition)),
     [tuner.frequency, transposition],
   );
-  const { activeBar, displayedCents } = useBarMeter(reading?.cents ?? null, meterSettings);
+  const { activeBar, lineCents } = useBarMeter(reading?.cents ?? null, meterSettings);
   const running = tuner.status === 'listening' || tuner.status === 'starting';
 
   function toggleRunning() {
@@ -47,12 +47,7 @@ export function App({ session, testTone }: Props) {
 
       <div className="meter">
         <NoteBadge reading={reading} inTune={isInTune({ activeBar })} />
-        <BarMeter
-          settings={meterSettings}
-          activeBar={activeBar}
-          displayedCents={displayedCents}
-          layout={barLayout}
-        />
+        <BarMeter settings={meterSettings} activeBar={activeBar} lineCents={lineCents} layout={barLayout} />
       </div>
       <ConcertPitch reading={reading} transposition={transposition} />
 
