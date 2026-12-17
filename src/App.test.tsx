@@ -150,4 +150,28 @@ describe('tuner app', () => {
     );
     expect(again.container.querySelector('.bar-meter.horizontal')).toBeTruthy();
   });
+
+  it('keeps the screen awake while listening and lets it sleep after stop', async () => {
+    const held: { released: boolean }[] = [];
+    const wakeLock = {
+      async request() {
+        const sentinel = { released: false, release: async () => void (sentinel.released = true) };
+        held.push(sentinel);
+        return sentinel;
+      },
+    };
+    Object.defineProperty(navigator, 'wakeLock', { value: wakeLock, configurable: true });
+    try {
+      await startTunerWith(0);
+      expect(held.filter((s) => !s.released)).toHaveLength(1);
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+      });
+      await settle();
+      expect(held.every((s) => s.released)).toBe(true);
+    } finally {
+      delete (navigator as { wakeLock?: unknown }).wakeLock;
+    }
+  });
 });
