@@ -8,6 +8,7 @@ import { useTuner } from './hooks/useTuner';
 import { usePersistentState } from './hooks/usePersistentState';
 import { useBarMeter } from './hooks/useBarMeter';
 import { useTestTone } from './hooks/useTestTone';
+import { useWakeLock } from './hooks/useWakeLock';
 import { InstrumentSelect } from './components/InstrumentSelect';
 import { NoteBadge } from './components/NoteBadge';
 import { BarMeter } from './components/BarMeter';
@@ -34,6 +35,7 @@ export function App({ session, testTone }: Props) {
   );
   const { activeBar, lineCents } = useBarMeter(reading?.cents ?? null, meterSettings);
   const running = tuner.status === 'listening' || tuner.status === 'starting';
+  useWakeLock(tuner.status === 'listening');
 
   function toggleRunning() {
     if (tone.note !== null) tone.setNote(null);
