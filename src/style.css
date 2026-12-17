@@ -385,6 +385,8 @@ button {
 @media (max-width: 600px) {
   body {
     place-items: stretch;
+    /* An auto column grows to the select's longest option and pushes the card off-screen */
+    grid-template-columns: minmax(0, 1fr);
   }
   .tuner {
     width: 100%;
