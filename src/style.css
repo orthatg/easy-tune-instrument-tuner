@@ -379,3 +379,61 @@ button {
 .debug-row input:disabled {
   opacity: 0.4;
 }
+
+/* Phone on a music stand: read from about a metre away, so the card fills the screen
+   and the note, meter and cents grow with it. Desktop keeps the compact card above. */
+@media (max-width: 600px) {
+  body {
+    place-items: stretch;
+    /* An auto column grows to the select's longest option and pushes the card off-screen */
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tuner {
+    width: 100%;
+    min-height: 100dvh;
+    border-radius: 0;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    gap: 16px;
+  }
+  .meter {
+    flex: 1;
+    justify-content: center;
+  }
+  .note-display .note {
+    font-size: clamp(5rem, 30vw, 9rem);
+  }
+  .note-display .octave {
+    font-size: clamp(2rem, 11vw, 3.2rem);
+  }
+  .bar-stack {
+    --bar-max: 34px;
+  }
+  .bars {
+    height: clamp(140px, 30dvh, 300px);
+  }
+  .pitch-track {
+    height: 28px;
+  }
+  .bar-meter .scale {
+    font-size: 0.85rem;
+  }
+  .horizontal .bar-stack {
+    --bar-max: 22px;
+    max-width: none;
+  }
+  .horizontal .pitch-track {
+    width: 28px;
+  }
+  .concert {
+    font-size: 1.1rem;
+  }
+  .readout > div > span:last-child {
+    font-size: 1.15rem;
+  }
+  /* Cents is the number you tune by; the two Hz values are reference */
+  .readout > div:first-child > span:last-child {
+    font-size: 2rem;
+    font-weight: 700;
+  }
+}
